@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto-Assignment Dashboard | ASL View</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- ===== STICKY BANNER (Layer 1 - Hidden by default) ===== -->
+  <div id="sticky-banner" class="hidden fixed top-0 left-0 right-0 z-50 bg-amber-500 text-white px-4 py-3 shadow-lg animate-slide-down">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+        </svg>
+        <div>
+          <span class="font-semibold">Master Data Changed.</span>
+          <span class="ml-1">Your current draft contains <span id="stale-count" class="font-bold">0</span> stale data item(s).</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btn-dismiss-banner" class="text-amber-100 hover:text-white text-sm underline">Dismiss</button>
+        <button id="btn-refresh-draft" class="bg-white text-amber-700 font-semibold px-4 py-2 rounded-lg hover:bg-amber-50 transition-colors flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Refresh Draft Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN LAYOUT ===== -->
+  <div class="min-h-screen flex">
+
+    <!-- ===== AUDIT TRAIL SIDE PANEL ===== -->
+    <div id="audit-panel" class="fixed right-0 top-0 h-full w-96 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-40 border-l border-gray-200">
+      <div class="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+          <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          Audit Trail
+        </h2>
+        <button id="btn-close-audit" class="text-gray-400 hover:text-gray-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="audit-content" class="overflow-y-auto h-[calc(100%-64px)] p-4 space-y-3">
+        <!-- Audit entries rendered by JS -->
+      </div>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="flex-1 flex flex-col">
+
+      <!-- ===== TOP NAV BAR ===== -->
+      <header class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex items-center justify-between h-16">
+            <!-- Left: Branding -->
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                  </svg>
+                </div>
+                <div>
+                  <h1 class="text-lg font-bold text-gray-900">Auto-Assignment</h1>
+                  <p class="text-xs text-gray-500">E2E Funnel Optimization</p>
+                </div>
+              </div>
+              <div class="hidden md:block h-8 w-px bg-gray-200"></div>
+              <div class="hidden md:flex items-center gap-2 text-sm text-gray-600">
+                <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">Drafting Active</span>
+                <span>Period: <span class="font-semibold text-gray-800" id="period-label">April 2026</span></span>
+                <span>Day <span class="font-semibold text-gray-800" id="draft-day">6</span>/12</span>
+              </div>
+            </div>
+
+            <!-- Right: Actions -->
+            <div class="flex items-center gap-4">
+              <!-- Simulation Control (Prototype only) -->
+              <button id="btn-simulate-change" class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-amber-100 text-amber-800 rounded-lg hover:bg-amber-200 transition-colors text-sm font-medium border border-amber-200" title="Simulate a Master Data change event">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Simulate Change
+              </button>
+
+              <!-- Notifications -->
+              <div class="relative">
+                <button id="btn-notifications" class="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                  </svg>
+                  <span id="notification-badge" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold hidden">0</span>
+                </button>
+                <!-- Notification dropdown -->
+                <div id="notification-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden z-30">
+                  <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                    <span class="font-semibold text-sm text-gray-800">Notifications</span>
+                    <span id="notif-count-text" class="text-xs text-gray-500">0 new</span>
+                  </div>
+                  <div id="notif-list" class="max-h-64 overflow-y-auto divide-y divide-gray-100">
+                    <div class="p-4 text-sm text-gray-500 text-center">No new notifications</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Audit Trail Toggle -->
+              <button id="btn-toggle-audit" class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium" title="Toggle Audit Trail Panel">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <span class="hidden md:inline">Audit Trail</span>
+              </button>
+
+              <!-- User -->
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white text-sm font-bold">BS</div>
+                <div class="hidden md:block">
+                  <p class="text-sm font-semibold text-gray-800" id="user-name">Budi Santoso</p>
+                  <p class="text-xs text-gray-500" id="user-role">Area Sales Leader</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===== PAGE CONTENT ===== -->
+      <main class="flex-1 overflow-y-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+          <!-- Welcome & Stats Row -->
+          <div class="mb-6">
+            <h2 class="text-2xl font-bold text-gray-900">Monthly Assignment Draft</h2>
+            <p class="mt-1 text-sm text-gray-500">Manage your area store assignments for <span id="period-text">April 2026</span>. Click any row to edit inline.</p>
+          </div>
+
+          <!-- Stat Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-gray-500">Total Stores</p>
+                  <p class="text-2xl font-bold text-gray-900" id="stat-total">0</p>
+                </div>
+                <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
+                  <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-gray-500">Assigned</p>
+                  <p class="text-2xl font-bold text-green-600" id="stat-assigned">0</p>
+                </div>
+                <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center">
+                  <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-gray-500">Unassigned</p>
+                  <p class="text-2xl font-bold text-orange-500" id="stat-unassigned">0</p>
+                </div>
+                <div class="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center">
+                  <svg class="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-gray-500">Stale Data</p>
+                  <p class="text-2xl font-bold text-red-500" id="stat-stale">0</p>
+                </div>
+                <div class="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center">
+                  <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drafting Progress Bar -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium text-gray-700">Drafting Progress</span>
+              <span class="text-sm text-gray-500" id="progress-text">Day 6 of 12</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+              <div id="progress-bar" class="bg-primary-600 h-2.5 rounded-full transition-all duration-500" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-xs text-gray-400">
+              <span>Day 17 (Start)</span>
+              <span class="text-primary-600 font-medium" id="current-day-marker">Today (Day 22)</span>
+              <span>Day 28 (End)</span>
+            </div>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+            <div class="flex flex-col md:flex-row gap-3">
+              <!-- Search -->
+              <div class="flex-1 relative">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search store, promotor, or area..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none">
+              </div>
+              <!-- Kecamatan Filter -->
+              <select id="filter-kecamatan" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white">
+                <option value="">All Kecamatan</option>
+              </select>
+              <!-- Status Filter -->
+              <select id="filter-status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white">
+                <option value="">All Status</option>
+                <option value="assigned">Assigned</option>
+                <option value="unassigned">Unassigned</option>
+                <option value="stale">Stale</option>
+              </select>
+              <!-- Clear Filters -->
+              <button id="btn-clear-filters" class="px-3 py-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Assignment Table -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <!-- Table Header -->
+            <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-gray-700">Store Assignments <span id="table-count" class="text-gray-400 font-normal">(0)</span></h3>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500">Legend:</span>
+                <span class="inline-flex items-center gap-1 text-xs text-gray-500"><span class="w-2 h-2 rounded-full bg-blue-400"></span>Edited by You</span>
+                <span class="inline-flex items-center gap-1 text-xs text-gray-500"><span class="w-2 h-2 rounded-full bg-red-400"></span>Stale</span>
+                <span class="inline-flex items-center gap-1 text-xs text-gray-500"><span class="w-2 h-2 rounded-full bg-orange-400"></span>Unassigned</span>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Store Code</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Store Name</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Kelurahan</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Promotor</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Last Modified</th>
+                    <th class="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="assignment-table-body" class="divide-y divide-gray-100">
+                  <!-- Rows rendered by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden py-12 text-center">
+              <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+              </svg>
+              <p class="text-gray-500 text-sm">No assignments match your filters.</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== DIFF MODAL (Layer 2) ===== -->
+  <div id="diff-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Refresh & Compare</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Review master data changes before updating your draft. Your manual edits will be preserved.</p>
+        </div>
+        <button id="btn-close-diff" class="text-gray-400 hover:text-gray-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Diff Content -->
+      <div class="flex-1 overflow-y-auto p-6">
+        <!-- Changes summary -->
+        <div class="mb-4 flex items-center gap-4">
+          <span class="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span id="diff-removed-count">0</span> Removed
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            <span id="diff-added-count">0</span> Added
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span id="diff-modified-count">0</span> Modified
+          </span>
+        </div>
+
+        <!-- Diff Table -->
+        <div class="border border-gray-200 rounded-xl overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Type</th>
+                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Entity</th>
+                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Before (Draft)</th>
+                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">After (Master)</th>
+                <th class="px-4 py-2 text-center text-xs font-semibold text-gray-500 uppercase">Action</th>
+              </tr>
+            </thead>
+            <tbody id="diff-table-body" class="divide-y divide-gray-100">
+              <!-- Diff rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-gray-50">
+        <p class="text-xs text-gray-500">Your manual edits are preserved. Only stale data will be updated.</p>
+        <div class="flex gap-3">
+          <button id="btn-cancel-diff" class="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+          <button id="btn-acknowledge-diff" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors font-semibold flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Acknowledge & Update Draft
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== JAVASCRIPT ===== -->
+  <script src="js/data.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/drafting.js"></script>
+  <script src="js/protection.js"></script>
+  <script src="js/audit.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
